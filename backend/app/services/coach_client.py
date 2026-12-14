@@ -1,13 +1,12 @@
-from groq import Groq
-from app.config import GROQ_API_KEY
-from app.services.fastf1_client import get_driver_telemetry_comparison, get_braking_points
 import pandas as pd
 
-client = Groq(api_key=GROQ_API_KEY)
-MODEL = "openai/gpt-oss-120b"
+from app.services.ai_provider import generate_text
+from app.services.fastf1_client import get_braking_points, get_driver_telemetry_comparison
+from app.utils.cache import ttl_cache
 
 
 def build_coaching_facts(year: int, gp: str, session_type: str, driver: str, reference_driver: str):
+    """Compute telemetry metrics and braking-zone deltas between two drivers."""
     comparison = get_driver_telemetry_comparison(year, gp, session_type, driver, reference_driver)
 
     tel_driver = pd.DataFrame(comparison["driver1"]["telemetry"])
@@ -44,7 +43,9 @@ def build_coaching_facts(year: int, gp: str, session_type: str, driver: str, ref
     }
 
 
+@ttl_cache()
 def generate_coaching_feedback(year: int, gp: str, session_type: str, driver: str, reference_driver: str):
+    """Generate race-engineer style coaching bullets from telemetry comparison facts."""
     facts = build_coaching_facts(year, gp, session_type, driver, reference_driver)
 
     prompt = f"""You are an F1 driving coach analyzing telemetry data. Compare {facts['driver']}'s
@@ -61,9 +62,5 @@ Write 3-5 short, specific, actionable coaching bullet points, in the style of a 
 talking to their driver. Reference actual corner/braking zone numbers and specific distances where relevant.
 Be direct and concrete, not generic."""
 
-    response = client.chat.completions.create(
-        model=MODEL,
-        messages=[{"role": "user", "content": prompt}],
-    )
-
-    return {"facts": facts, "feedback": response.choices[0].message.content}
+    feedback = generate_text(prompt)
+    return {"facts": facts, "feedback": feedback}

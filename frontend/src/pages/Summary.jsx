@@ -35,7 +35,8 @@ function Summary() {
       const res = await getRaceSummary(year, gp, "R");
       setData(res);
     } catch (err) {
-      setError("Could not generate a summary for that race.");
+      const detail = err?.response?.data?.detail;
+      setError(detail || "Could not generate a summary for that race.");
       console.error(err);
     } finally {
       setLoading(false);

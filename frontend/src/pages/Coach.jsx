@@ -54,6 +54,10 @@ function Coach() {
   }, [year, gp, sessionType]);
 
   const handleAnalyze = async () => {
+    if (!driver || !referenceDriver) {
+      setError("Select both a driver and a reference driver.");
+      return;
+    }
     setLoading(true);
     setError(null);
     setData(null);
@@ -61,7 +65,8 @@ function Coach() {
       const res = await getCoachingFeedback(year, gp, sessionType, driver, referenceDriver);
       setData(res);
     } catch (err) {
-      setError("Could not generate coaching feedback for this pairing.");
+      const detail = err?.response?.data?.detail;
+      setError(detail || "Could not generate coaching feedback for this pairing.");
       console.error(err);
     } finally {
       setLoading(false);

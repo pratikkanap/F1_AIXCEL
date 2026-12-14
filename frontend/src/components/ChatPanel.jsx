@@ -5,7 +5,7 @@ import "./ChatPanel.css";
 function ChatPanel() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([]); // {role: 'user'|'model', text}
-  const [history, setHistory] = useState([]); // Gemini-format history sent back to backend
+  const [history, setHistory] = useState([]); // Conversation history sent back to backend
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef(null);
@@ -28,7 +28,11 @@ function ChatPanel() {
       setHistory(data.history);
     } catch (err) {
       const detail = err?.response?.data?.detail || err.message || "Unknown error";
-      const friendlyText = detail.includes("RESOURCE_EXHAUSTED")
+      const isRateLimited =
+        err?.response?.status === 429 ||
+        detail.includes("RESOURCE_EXHAUSTED") ||
+        detail.toLowerCase().includes("rate_limit");
+      const friendlyText = isRateLimited
         ? "I'm getting a lot of questions right now — give me about 30 seconds and try again."
         : `Error: ${detail}`;
       setMessages((prev) => [

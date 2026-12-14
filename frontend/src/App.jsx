@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { Routes, Route } from "react-router-dom";
+import { wakeBackend } from "./api/client";
 import Navbar from "./components/Navbar";
 import Hero from "./pages/Hero";
 import Dashboard from "./pages/Dashboard";
@@ -15,6 +17,10 @@ import ChatPanel from "./components/ChatPanel";
 import "./App.css";
 
 function App() {
+  useEffect(() => {
+    wakeBackend();
+  }, []);
+
   return (
     <div className="f1-app">
       <Navbar />

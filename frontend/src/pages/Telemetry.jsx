@@ -26,6 +26,7 @@ function Telemetry() {
 
   const [comparisonData, setComparisonData] = useState(null);
   const [coachData, setCoachData] = useState(null);
+  const [coachError, setCoachError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -67,20 +68,37 @@ function Telemetry() {
   }, [year, gp, sessionType]);
 
   const handleAnalyze = async () => {
+    if (!driver1 || !driver2) {
+      setError("Select both drivers before analyzing.");
+      return;
+    }
     setLoading(true);
     setError(null);
+    setCoachError(null);
     setComparisonData(null);
     setCoachData(null);
     try {
-      const [comparisonRes, coachRes] = await Promise.all([
+      const [comparisonOutcome, coachOutcome] = await Promise.allSettled([
         getTelemetryComparison(year, gp, sessionType, driver1, driver2),
         getCoachingFeedback(year, gp, sessionType, driver1, driver2),
       ]);
-      setComparisonData(comparisonRes);
-      setCoachData(coachRes);
-    } catch (err) {
-      setError("Could not load data for this pairing — this session may not have the requested telemetry.");
-      console.error(err);
+
+      if (comparisonOutcome.status === "fulfilled") {
+        setComparisonData(comparisonOutcome.value);
+      }
+      if (coachOutcome.status === "fulfilled") {
+        setCoachData(coachOutcome.value);
+      } else {
+        const detail = coachOutcome.reason?.response?.data?.detail;
+        setCoachError(detail || "Could not generate AI coaching feedback for this pairing.");
+        console.error(coachOutcome.reason);
+      }
+
+      if (comparisonOutcome.status === "rejected") {
+        const detail = comparisonOutcome.reason?.response?.data?.detail;
+        setError(detail || "Could not load data for this pairing — this session may not have the requested telemetry.");
+        console.error(comparisonOutcome.reason);
+      }
     } finally {
       setLoading(false);
     }
@@ -200,6 +218,8 @@ function Telemetry() {
           )}
         </>
       )}
+
+      {activeTab === "coach" && coachError && <p className="f1-error">{coachError}</p>}
 
       {activeTab === "coach" && coachData && (
         <>
